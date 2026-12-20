@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Προσομοίωση Κυμάτων - Φυσική Γ' Γυμνασίου</title>
+<style>
+  :root {
+    --primary: #0284c7;
+    --primary-hover: #0369a1;
+    --bg: #f0f9ff;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #bae6fd;
+    --accent: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
+  .container { width: 100vw; height: 100vh; background: var(--card); display: flex; flex-direction: column; overflow: hidden; }
+  header { background: linear-gradient(135deg, #0284c7, #0369a1); color: white; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; flex-shrink: 0; }
+  header h1 { font-size: 1.25rem; font-weight: 700; }
+  header p { font-size: 0.85rem; opacity: 0.9; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .view-toggle { display: flex; background: rgba(255,255,255,0.18); padding: 4px; border-radius: 10px; gap: 4px; }
+  .view-btn { border: none; background: transparent; color: white; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; transition: 0.2s; }
+  .view-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+  .fs-btn { border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.12); color: white; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; transition: 0.2s; }
+  .fs-btn:hover { background: rgba(255,255,255,0.25); }
+  .canvas-wrapper { position: relative; width: 100%; flex: 1; min-height: 0; background: #e0f2fe; border-bottom: 1px solid var(--border); }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .overlay-badge { position: absolute; top: 14px; left: 14px; background: rgba(255,255,255,0.92); padding: 7px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; color: var(--primary-hover); box-shadow: 0 2px 8px rgba(0,0,0,0.08); pointer-events: none; }
+  .energy-meter { position: absolute; top: 14px; right: 14px; background: rgba(255,255,255,0.94); padding: 9px 15px; border-radius: 10px; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 5px; min-width: 185px; }
+  .meter-bar-bg { width: 100%; height: 9px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+  .meter-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.08s linear; }
+  .controls { padding: 14px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; align-items: center; flex-shrink: 0; background: white; }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  .control-group label { font-size: 0.88rem; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button.action-btn { flex: 1; padding: 10px 14px; border: none; border-radius: 10px; font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-drop { background: var(--accent); color: white; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3); }
+  .btn-drop:hover { background: #d97706; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-secondary:hover { background: #cbd5e1; }
+  .btn-secondary.active-state { background: var(--primary); color: white; }
+  .info-bar { background: #f8fafc; padding: 10px 24px; border-top: 1px solid #e2e8f0; font-size: 0.86rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Διάδοση Κύματος & Μεταφορά Ενέργειας</h1>
+      <p>Φυσική Γ' Γυμνασίου — Ρίξε την πέτρα στη λίμνη και παρατήρησε την πάπια</p>
+    </div>
+    <div class="header-right">
+      <div class="view-toggle">
+        <button class="view-btn active" id="btnTopView">Κάτοψη (Από πάνω)</button>
+        <button class="view-btn" id="btnSideView">Πλάγια Όψη</button>
+      </div>
+      <button class="fs-btn" id="btnFullscreen" title="Εναλλαγή πλήρους οθόνης (F11)">⛶ Πλήρης Οθόνη</button>
+    </div>
+  </header>
+
+  <div class="canvas-wrapper">
+    <canvas id="simCanvas"></canvas>
+    <div class="overlay-badge" id="viewLabel">Προβολή: Κάτοψη (Ομόκεντροι κύκλοι)</div>
+    <div class="energy-meter">
+      <div style="display:flex; justify-content:space-between; font-weight:600;">
+        <span>Ενέργεια Πάπιας:</span>
+        <span id="energyText">0%</span>
+      </div>
+      <div class="meter-bar-bg">
+        <div class="meter-bar-fill" id="energyBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row">
+      <button class="action-btn btn-drop" id="btnDrop">Ρίψη Πέτρας</button>
+      <button class="action-btn btn-secondary" id="btnPause">Παύση</button>
+      <button class="action-btn btn-secondary" id="btnSlow">Αργή Κίνηση</button>
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Μέγεθος Πέτρας (Αρχική Ενέργεια):</span>
+        <span id="stoneSizeVal">Μεσαία</span>
+      </label>
+      <input type="range" id="stoneSize" min="1" max="3" step="1" value="2">
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Απόσταση Πάπιας από το κέντρο:</span>
+        <span id="duckDistVal">260 px</span>
+      </label>
+      <input type="range" id="duckDist" min="120" max="480" step="10" value="260">
+    </div>
+  </div>
+
+  <div class="info-bar">
+    <span><strong>Παρατήρηση:</strong> Το κύμα μεταφέρει ενέργεια στην πάπια, χωρίς να μεταφέρει νερό (ύλη) οριζόντια.</span>
+    <span>Συμβουλή: Κάνε κλικ πάνω στη λίμνη για ρίψη πέτρας ή πάτα F11 για πλήρη οθόνη.</span>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let viewMode = 'top';
+  let isPaused = false;
+  let isSlowMotion = false;
+  let stoneSize = 2;
+  let duckDistance = 260;
+
+  let waves = [];
+  let fallingStone = null;
+  let simTime = 0;
+  let lastTimestamp = 0;
+
+  const sizeLabels = { 1: 'Μικρή', 2: 'Μεσαία', 3: 'Μεγάλη' };
+  const sizeAmplitudes = { 1: 16, 2: 28, 3: 44 };
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * window.devicePixelRatio;
+    canvas.height = rect.height * window.devicePixelRatio;
+    ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+
+    const maxAllowedDist = Math.max(180, Math.floor(rect.width * 0.62));
+    const slider = document.getElementById('duckDist');
+    slider.max = maxAllowedDist;
+    if (duckDistance > maxAllowedDist) {
+      duckDistance = maxAllowedDist;
+      slider.value = duckDistance;
+      document.getElementById('duckDistVal').textContent = duckDistance + ' px';
+    }
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function triggerDrop() {
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
+    const originX = viewMode === 'top' ? w * 0.32 : w * 0.22;
+    const originY = viewMode === 'top' ? h * 0.5 : h * 0.62;
+
+    fallingStone = {
+      x: originX,
+      y: viewMode === 'top' ? originY - 70 : 40,
+      targetY: originY,
+      radius: 7 + stoneSize * 4.5,
+      vy: 0,
+      amp: sizeAmplitudes[stoneSize]
+    };
+  }
+
+  function spawnWave(amp) {
+    waves.push({
+      bornAt: simTime,
+      amplitude: amp,
+      speed: 125,
+      wavelength: 54,
+      pulseCount: 3.5
+    });
+  }
+
+  function getWaveDisplacementAt(dist, t) {
+    let totalY = 0;
+    for (let i = 0; i < waves.length; i++) {
+      const wave = waves[i];
+      const age = t - wave.bornAt;
+      const frontDist = age * wave.speed;
+      const pulseLength = wave.wavelength * wave.pulseCount;
+      const tailDist = frontDist - pulseLength;
+
+      if (dist <= frontDist && dist >= tailDist && dist > 5) {
+        const phase = ((frontDist - dist) / wave.wavelength) * Math.PI * 2;
+        const envelope = Math.sin(((frontDist - dist) / pulseLength) * Math.PI);
+        const damping = Math.max(0.28, 1 - dist / 950);
+        totalY += Math.sin(phase) * wave.amplitude * envelope * damping;
+      }
+    }
+    return totalY;
+  }
+
+  function drawDuck(x, y, scale, tiltAngle, isTopView) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    if (!isTopView) ctx.rotate(tiltAngle);
+
+    if (isTopView) {
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 24, 17, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 20, 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(-2, -10, 10, 4.5, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(-2, 10, 10, 4.5, 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#eab308';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(12, 0, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(20, -3.5);
+      ctx.lineTo(27, 0);
+      ctx.lineTo(20, 3.5);
+      ctx.closePath();
+      ctx.fillStyle = '#f97316';
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 13, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(-2, 0, 11, 6.5, -0.15, 0, Math.PI * 2);
+      ctx.fillStyle = '#eab308';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(14, -12, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a';
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(16, -14, 1.9, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(23, -13);
+      ctx.lineTo(31, -10);
+      ctx.lineTo(23, -8);
+      ctx.closePath();
+      ctx.fillStyle = '#f97316';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function update(dt) {
+    if (isPaused) return;
+    const effectiveDt = isSlowMotion ? dt * 0.3 : dt;
+    simTime += effectiveDt;
+
+    if (fallingStone) {
+      fallingStone.vy += 680 * effectiveDt;
+      fallingStone.y += fallingStone.vy * effectiveDt;
+      if (fallingStone.y >= fallingStone.targetY) {
+        spawnWave(fallingStone.amp);
+        fallingStone = null;
+      }
+    }
+
+    const maxRadius = Math.hypot(canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height) + 250;
+    waves = waves.filter(w => (simTime - w.bornAt) * w.speed < maxRadius);
+  }
+
+  function draw() {
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (viewMode === 'top') {
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.75);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const originX = w * 0.32;
+      const originY = h * 0.5;
+
+      ctx.beginPath();
+      ctx.arc(originX, originY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fill();
+
+      for (let i = 0; i < waves.length; i++) {
+        const wave = waves[i];
+        const age = simTime - wave.bornAt;
+        const frontDist = age * wave.speed;
+        const pulseLength = wave.wavelength * wave.pulseCount;
+
+        for (let r = Math.max(8, frontDist - pulseLength); r <= frontDist; r += 6) {
+          const disp = getWaveDisplacementAt(r, simTime);
+          if (Math.abs(disp) > 0.4) {
+            ctx.beginPath();
+            ctx.arc(originX, originY, r, 0, Math.PI * 2);
+            const alpha = Math.min(0.85, Math.abs(disp) / 30);
+            ctx.strokeStyle = disp > 0
+              ? `rgba(255, 255, 255, ${alpha})`
+              : `rgba(7, 89, 133, ${alpha * 0.8})`;
+            ctx.lineWidth = disp > 0 ? 3.2 : 2.2;
+            ctx.stroke();
+          }
+        }
+      }
+
+      const duckX = originX + duckDistance;
+      const duckY = originY;
+      ctx.beginPath();
+      ctx.setLineDash([5, 5]);
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(duckX, duckY);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const disp = getWaveDisplacementAt(duckDistance, simTime);
+      const scale = 1.05 + disp * 0.012;
+      drawDuck(duckX, duckY - disp * 0.35, scale, 0, true);
+
+      const energyPct = Math.min(100, Math.round((Math.abs(disp) / 38) * 100));
+      document.getElementById('energyBar').style.width = energyPct + '%';
+      document.getElementById('energyText').textContent = energyPct + '%';
+
+      if (fallingStone) {
+        const dropProgress = Math.max(0.4, (fallingStone.targetY - fallingStone.y) / 70);
+        ctx.beginPath();
+        ctx.arc(fallingStone.x, fallingStone.y, fallingStone.radius * (1 + dropProgress), 0, Math.PI * 2);
+        ctx.fillStyle = '#475569';
+        ctx.fill();
+      }
+
+    } else {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+      skyGrad.addColorStop(0, '#bae6fd');
+      skyGrad.addColorStop(1, '#f0f9ff');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      const originX = w * 0.22;
+      const waterLevel = h * 0.62;
+
+      ctx.beginPath();
+      ctx.setLineDash([6, 6]);
+      ctx.moveTo(0, waterLevel);
+      ctx.lineTo(w, waterLevel);
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 4) {
+        const dist = Math.abs(x - originX);
+        const dy = getWaveDisplacementAt(dist, simTime);
+        ctx.lineTo(x, waterLevel - dy);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+
+      const waterGrad = ctx.createLinearGradient(0, waterLevel - 30, 0, h);
+      waterGrad.addColorStop(0, 'rgba(14, 165, 233, 0.85)');
+      waterGrad.addColorStop(1, 'rgba(3, 105, 161, 0.95)');
+      ctx.fillStyle = waterGrad;
+      ctx.fill();
+
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 4) {
+        const dist = Math.abs(x - originX);
+        const dy = getWaveDisplacementAt(dist, simTime);
+        if (x === 0) ctx.moveTo(x, waterLevel - dy);
+        else ctx.lineTo(x, waterLevel - dy);
+      }
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      const duckX = originX + duckDistance;
+      ctx.beginPath();
+      ctx.setLineDash([4, 4]);
+      ctx.moveTo(duckX, waterLevel - 75);
+      ctx.lineTo(duckX, waterLevel + 75);
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const disp = getWaveDisplacementAt(duckDistance, simTime);
+      const dispAhead = getWaveDisplacementAt(duckDistance + 6, simTime);
+      const slopeAngle = Math.atan2(-(dispAhead - disp), 6) * 0.6;
+
+      drawDuck(duckX, waterLevel - disp - 4, 1.1, slopeAngle, false);
+
+      const energyPct = Math.min(100, Math.round((Math.abs(disp) / 38) * 100));
+      document.getElementById('energyBar').style.width = energyPct + '%';
+      document.getElementById('energyText').textContent = energyPct + '%';
+
+      if (fallingStone) {
+        ctx.beginPath();
+        ctx.arc(fallingStone.x, fallingStone.y, fallingStone.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#475569';
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function loop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('btnTopView').addEventListener('click', () => {
+    viewMode = 'top';
+    document.getElementById('btnTopView').classList.add('active');
+    document.getElementById('btnSideView').classList.remove('active');
+    document.getElementById('viewLabel').textContent = 'Προβολή: Κάτοψη (Ομόκεντροι κύκλοι)';
+  });
+
+  document.getElementById('btnSideView').addEventListener('click', () => {
+    viewMode = 'side';
+    document.getElementById('btnSideView').classList.add('active');
+    document.getElementById('btnTopView').classList.remove('active');
+    document.getElementById('viewLabel').textContent = 'Προβολή: Πλάγια όψη (Εγκάρσια ταλάντωση πάπιας)';
+  });
+
+  document.getElementById('btnFullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    const btn = document.getElementById('btnFullscreen');
+    btn.textContent = document.fullscreenElement ? '✕ Έξοδος' : '⛶ Πλήρης Οθόνη';
+    setTimeout(resizeCanvas, 50);
+  });
+
+  document.getElementById('btnDrop').addEventListener('click', triggerDrop);
+  canvas.addEventListener('click', triggerDrop);
+
+  document.getElementById('btnPause').addEventListener('click', (e) => {
+    isPaused = !isPaused;
+    e.target.textContent = isPaused ? 'Συνέχεια' : 'Παύση';
+    e.target.classList.toggle('active-state', isPaused);
+  });
+
+  document.getElementById('btnSlow').addEventListener('click', (e) => {
+    isSlowMotion = !isSlowMotion;
+    e.target.classList.toggle('active-state', isSlowMotion);
+  });
+
+  document.getElementById('stoneSize').addEventListener('input', (e) => {
+    stoneSize = parseInt(e.target.value, 10);
+    document.getElementById('stoneSizeVal').textContent = sizeLabels[stoneSize];
+  });
+
+  document.getElementById('duckDist').addEventListener('input', (e) => {
+    duckDistance = parseInt(e.target.value, 10);
+    document.getElementById('duckDistVal').textContent = duckDistance + ' px';
+  });
+
+  setTimeout(triggerDrop, 400);
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

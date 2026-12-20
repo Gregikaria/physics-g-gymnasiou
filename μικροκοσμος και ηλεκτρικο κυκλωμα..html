@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Κύκλωμα & Μεγέθυνση Καλωδίου - Φυσική Γ' Γυμνασίου</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  body {
+    background-color: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 24px;
+    background-color: #1e293b;
+    border-bottom: 1px solid #334155;
+    flex-shrink: 0;
+  }
+  .title-area h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  .title-area p {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 10px;
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  .btn-fullscreen {
+    background-color: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+  }
+  .btn-fullscreen:hover {
+    background-color: #475569;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 24px;
+    gap: 14px;
+    min-height: 0;
+  }
+  .canvas-wrapper {
+    flex: 1;
+    position: relative;
+    background-color: #090d16;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.6);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .legend {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(4px);
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    display: flex;
+    gap: 18px;
+    font-size: 0.85rem;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .legend.hidden {
+    opacity: 0;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .dot-ion {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #f87171, #b91c1c);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 11px;
+  }
+  .dot-electron {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 10px;
+  }
+  .arrow-force {
+    color: #facc15;
+    font-weight: bold;
+    font-size: 1rem;
+  }
+  .status-badge {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  .status-open {
+    background-color: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border: 1px solid #ef4444;
+  }
+  .status-closed {
+    background-color: rgba(34, 197, 94, 0.2);
+    color: #86efac;
+    border: 1px solid #22c55e;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background-color: #1e293b;
+    padding: 12px 20px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    flex-shrink: 0;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btn-switch {
+    padding: 10px 18px;
+    font-size: 0.98rem;
+    min-width: 210px;
+    justify-content: center;
+  }
+  .btn-switch.open {
+    background-color: #dc2626;
+    color: white;
+    box-shadow: 0 0 15px rgba(220, 38, 38, 0.4);
+  }
+  .btn-switch.open:hover {
+    background-color: #b91c1c;
+  }
+  .btn-switch.closed {
+    background-color: #16a34a;
+    color: white;
+    box-shadow: 0 0 15px rgba(22, 163, 74, 0.4);
+  }
+  .btn-switch.closed:hover {
+    background-color: #15803d;
+  }
+  .btn-zoom {
+    padding: 10px 18px;
+    font-size: 0.98rem;
+    background-color: #0284c7;
+    color: white;
+    box-shadow: 0 0 15px rgba(2, 132, 199, 0.35);
+  }
+  .btn-zoom:hover {
+    background-color: #0369a1;
+  }
+  .btn-zoom.active {
+    background-color: #f59e0b;
+    color: #0f172a;
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+  }
+  .btn-zoom.active:hover {
+    background-color: #d97706;
+  }
+  .btn-secondary {
+    background-color: #334155;
+    color: #e2e8f0;
+  }
+  .btn-secondary:hover {
+    background-color: #475569;
+  }
+  .btn-secondary.active {
+    background-color: #0284c7;
+    color: white;
+  }
+  .voltage-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #0f172a;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+  }
+  .voltage-label {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #facc15;
+    white-space: nowrap;
+  }
+  .voltage-value {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #ffffff;
+    min-width: 44px;
+    text-align: right;
+  }
+  .btn-volt-step {
+    background-color: #334155;
+    color: #facc15;
+    padding: 4px 10px;
+    font-size: 1rem;
+    font-weight: 800;
+    border-radius: 6px;
+  }
+  .btn-volt-step:hover {
+    background-color: #475569;
+  }
+  .micro-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: opacity 0.2s ease;
+  }
+  .micro-controls.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .slider-box {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.85rem;
+    color: #cbd5e1;
+  }
+  input[type="range"] {
+    accent-color: #38bdf8;
+    cursor: pointer;
+    width: 95px;
+  }
+  input[type="range"].volt-slider {
+    accent-color: #facc15;
+    width: 105px;
+  }
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    color: #e2e8f0;
+    cursor: pointer;
+  }
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #facc15;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>Ηλεκτρικό Κύκλωμα &amp; Μικροσκοπική Εικόνα Αγωγού</h1>
+    <p>Επίδραση της τάσης της πηγής (V) στη δύναμη και στην προσανατολισμένη κίνηση των ηλεκτρονίων</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-fullscreen" id="btnFullscreen" title="Πλήρης Οθόνη">⛶ Πλήρης Οθόνη</button>
+  </div>
+</header>
+
+<main>
+  <div class="canvas-wrapper" id="canvasContainer">
+    <div class="legend hidden" id="legendBox">
+      <div class="legend-item"><span class="dot-ion">+</span> Σταθερό Θετικό Ιόν</div>
+      <div class="legend-item"><span class="dot-electron">-</span> Ελεύθερο Ηλεκτρόνιο</div>
+      <div class="legend-item"><span class="arrow-force">⟶</span> Ηλεκτρική Δύναμη (F)</div>
+    </div>
+    <div class="status-badge status-open" id="statusBadge">ΔΙΑΚΟΠΤΗΣ ΑΝΟΙΧΤΟΣ: Το κύκλωμα είναι ανοιχτό (I = 0)</div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <button class="btn-switch open" id="btnSwitch">🔴 Διακόπτης: ΑΝΟΙΧΤΟΣ</button>
+      <button class="btn-zoom" id="btnZoom">🔍 Μεγέθυνση Καλωδίου</button>
+
+      <div class="voltage-control" title="Αυξομείωση Τάσης Πηγής (V)">
+        <span class="voltage-label">🔋 Τάση:</span>
+        <button class="btn-volt-step" id="btnVoltDown">−</button>
+        <input type="range" class="volt-slider" id="voltageSlider" min="1.5" max="12.0" step="1.5" value="4.5">
+        <button class="btn-volt-step" id="btnVoltUp">+</button>
+        <span class="voltage-value" id="voltageDisplay">4,5 V</span>
+      </div>
+
+      <button class="btn-secondary" id="btnPause">⏸ Παύση</button>
+      <button class="btn-secondary" id="btnStep">⏭ Επόμενο Βήμα</button>
+    </div>
+
+    <div class="micro-controls disabled" id="microControls">
+      <label class="checkbox-label">
+        <input type="checkbox" id="chkForces" checked>
+        Διανύσματα (F)
+      </label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="chkTrace">
+        Ίχνος 1 Ηλεκτρονίου
+      </label>
+      <div class="slider-box">
+        <label for="speedSlider">Ρυθμός:</label>
+        <input type="range" id="speedSlider" min="0.2" max="2.0" step="0.1" value="0.8">
+      </div>
+      <div class="slider-box">
+        <label for="countSlider">Ηλεκτρόνια:</label>
+        <input type="range" id="countSlider" min="30" max="120" step="10" value="75">
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('canvasContainer');
+
+const btnSwitch = document.getElementById('btnSwitch');
+const btnZoom = document.getElementById('btnZoom');
+const btnPause = document.getElementById('btnPause');
+const btnStep = document.getElementById('btnStep');
+const btnFullscreen = document.getElementById('btnFullscreen');
+const statusBadge = document.getElementById('statusBadge');
+const legendBox = document.getElementById('legendBox');
+const microControls = document.getElementById('microControls');
+const chkForces = document.getElementById('chkForces');
+const chkTrace = document.getElementById('chkTrace');
+const speedSlider = document.getElementById('speedSlider');
+const countSlider = document.getElementById('countSlider');
+
+const voltageSlider = document.getElementById('voltageSlider');
+const voltageDisplay = document.getElementById('voltageDisplay');
+const btnVoltDown = document.getElementById('btnVoltDown');
+const btnVoltUp = document.getElementById('btnVoltUp');
+
+let isClosed = false;
+let isZoomed = false;
+let isPaused = false;
+let voltage = parseFloat(voltageSlider.value); // 1.5V to 12.0V
+let speedFactor = parseFloat(speedSlider.value);
+let electronCount = parseInt(countSlider.value, 10);
+
+let width = 0;
+let height = 0;
+let ions = [];
+let electrons = [];
+let tracePoints = [];
+
+let wire = { x: 0, y: 0, w: 0, h: 0 };
+
+function formatVoltage(v) {
+  return v.toFixed(1).replace('.', ',') + ' V';
+}
+
+function updateVoltageUI() {
+  voltageDisplay.textContent = formatVoltage(voltage);
+  voltageSlider.value = voltage;
+  updateStatusBadge();
+}
+
+function updateStatusBadge() {
+  const vText = formatVoltage(voltage);
+  if (!isZoomed) {
+    if (isClosed) {
+      statusBadge.textContent = `ΔΙΑΚΟΠΤΗΣ ΚΛΕΙΣΤΟΣ (${vText}): Η λάμπα ανάβει`;
+      statusBadge.className = 'status-badge status-closed';
+    } else {
+      statusBadge.textContent = `ΔΙΑΚΟΠΤΗΣ ΑΝΟΙΧΤΟΣ (${vText}): Η λάμπα είναι σβηστή (I = 0)`;
+      statusBadge.className = 'status-badge status-open';
+    }
+  } else {
+    if (isClosed) {
+      let levelText = 'Μέτρια';
+      if (voltage <= 3.0) levelText = 'Μικρή';
+      else if (voltage >= 9.0) levelText = 'Μεγάλη';
+      statusBadge.textContent = `ΜΕΓΕΘΥΝΣΗ (${vText}): ${levelText} δύναμη ⟶ ${levelText.toLowerCase()} ταχύτητα μετατόπισης`;
+      statusBadge.className = 'status-badge status-closed';
+    } else {
+      statusBadge.textContent = 'ΜΕΓΕΘΥΝΣΗ (ΑΝΟΙΧΤΟΣ): Μόνο τυχαία θερμική κίνηση (I = 0)';
+      statusBadge.className = 'status-badge status-open';
+    }
+  }
+}
+
+function resizeCanvas() {
+  const rect = container.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  width = rect.width;
+  height = rect.height;
+
+  wire.x = width * 0.14;
+  wire.y = height * 0.16;
+  wire.w = width * 0.72;
+  wire.h = height * 0.44;
+
+  initIons();
+  initElectrons();
+}
+
+function initIons() {
+  ions = [];
+  const cols = 10;
+  const rows = 4;
+  const padX = wire.w / (cols + 1);
+  const padY = wire.h / (rows + 1);
+
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      ions.push({
+        baseX: wire.x + c * padX,
+        baseY: wire.y + r * padY,
+        phase: Math.random() * Math.PI * 2,
+        radius: Math.min(15, Math.min(padX, padY) * 0.26)
+      });
+    }
+  }
+}
+
+function createElectron(isTracked = false) {
+  const angle = Math.random() * Math.PI * 2;
+  const thermalSpeed = 1.5 + Math.random() * 1.2;
+  return {
+    x: wire.x + 15 + Math.random() * (wire.w - 30),
+    y: wire.y + 15 + Math.random() * (wire.h - 30),
+    vx: Math.cos(angle) * thermalSpeed,
+    vy: Math.sin(angle) * thermalSpeed,
+    radius: 6,
+    tracked: isTracked
+  };
+}
+
+function initElectrons() {
+  electrons = [];
+  tracePoints = [];
+  for (let i = 0; i < electronCount; i++) {
+    electrons.push(createElectron(i === 0));
+  }
+}
+
+function updatePhysics(dt) {
+  const vRatio = voltage / 12.0;
+
+  const driftAccel = isClosed ? (0.04 + 0.42 * vRatio) : 0;
+  const scatterDriftBoost = isClosed ? (0.35 + 3.4 * vRatio) : 0;
+  const maxThermalSpeed = 2.8;
+
+  for (let i = 0; i < electrons.length; i++) {
+    const e = electrons[i];
+
+    if (isClosed) {
+      e.vx += driftAccel * dt;
+    }
+
+    if (Math.random() < 0.065 * dt) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = 1.4 + Math.random() * 1.3;
+      e.vx = Math.cos(angle) * spd + scatterDriftBoost;
+      e.vy = Math.sin(angle) * spd;
+    }
+
+    for (let j = 0; j < ions.length; j++) {
+      const ion = ions[j];
+      const dx = e.x - ion.baseX;
+      const dy = e.y - ion.baseY;
+      const dist = Math.hypot(dx, dy);
+      const minDist = ion.radius + e.radius + 2;
+      if (dist < minDist && dist > 0.01) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        e.x = ion.baseX + nx * minDist;
+        e.y = ion.baseY + ny * minDist;
+
+        const scatterAngle = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 1.1;
+        e.vx = Math.cos(scatterAngle) * spd + scatterDriftBoost * 0.9;
+        e.vy = Math.sin(scatterAngle) * spd;
+      }
+    }
+
+    const currentSpeed = Math.hypot(e.vx, e.vy);
+    const maxAllowed = isClosed ? (maxThermalSpeed + 4.2 * vRatio) : maxThermalSpeed;
+    if (currentSpeed > maxAllowed) {
+      e.vx = (e.vx / currentSpeed) * maxAllowed;
+      e.vy = (e.vy / currentSpeed) * maxAllowed;
+    }
+
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+
+    if (e.y - e.radius < wire.y + 4) {
+      e.y = wire.y + 4 + e.radius;
+      e.vy = Math.abs(e.vy);
+    } else if (e.y + e.radius > wire.y + wire.h - 4) {
+      e.y = wire.y + wire.h - 4 - e.radius;
+      e.vy = -Math.abs(e.vy);
+    }
+
+    if (isClosed) {
+      if (e.x > wire.x + wire.w - e.radius) {
+        e.x = wire.x + e.radius + 2;
+        if (e.tracked) tracePoints = [];
+      } else if (e.x < wire.x + e.radius) {
+        e.x = wire.x + wire.w - e.radius - 2;
+        if (e.tracked) tracePoints = [];
+      }
+    } else {
+      if (e.x - e.radius < wire.x + 4) {
+        e.x = wire.x + 4 + e.radius;
+        e.vx = Math.abs(e.vx);
+      } else if (e.x + e.radius > wire.x + wire.w - 4) {
+        e.x = wire.x + wire.w - 4 - e.radius;
+        e.vx = -Math.abs(e.vx);
+      }
+    }
+
+    if (e.tracked && chkTrace.checked) {
+      tracePoints.push({ x: e.x, y: e.y });
+      if (tracePoints.length > 180) tracePoints.shift();
+    }
+  }
+}
+
+function drawArrow(fromX, fromY, toX, toY, color, lineWidth = 2) {
+  const headlen = 7;
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+  const angle = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  ctx.moveTo(fromX, fromY);
+  ctx.lineTo(toX, toY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(toX, toY);
+  ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+  ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCircuitComponents(batX, swX1, swX2, bulbX, baseY, scale = 1.0) {
+  const wireColor = isClosed ? '#38bdf8' : '#64748b';
+  const wireWidth = 5 * scale;
+  const vRatio = voltage / 12.0;
+
+  // --- BATTERY (Larger body + bold, high-contrast + and - badges visible from the back row) ---
+  const batHalfW = 64 * scale;
+  const batHalfH = 34 * scale;
+  const capW = 9 * scale;
+  const capH = 28 * scale;
+
+  ctx.save();
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5 * scale;
+  ctx.beginPath();
+  ctx.roundRect(batX - batHalfW, baseY - batHalfH, batHalfW * 2, batHalfH * 2, 6 * scale);
+  ctx.fill();
+  ctx.stroke();
+
+  // Negative cap (left) & Positive cap (right)
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(batX - batHalfW - capW, baseY - capH / 2, capW, capH);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(batX + batHalfW, baseY - capH / 2, capW, capH);
+
+  // Highlighted circular pole badges for − and + so they stand out clearly from far away
+  const poleR = 16 * scale;
+  const minusX = batX - 38 * scale;
+  const plusX = batX + 38 * scale;
+
+  // Minus badge (-)
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2 * scale;
+  ctx.beginPath();
+  ctx.arc(minusX, baseY, poleR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Plus badge (+)
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 2 * scale;
+  ctx.beginPath();
+  ctx.arc(plusX, baseY, poleR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Large bold − and + symbols
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = `900 ${Math.round(30 * scale)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('−', minusX, baseY + 1 * scale);
+
+  ctx.fillStyle = '#fca5a5';
+  ctx.fillText('+', plusX, baseY + 1 * scale);
+
+  // Voltage readout directly in the center of the battery body
+  ctx.fillStyle = '#facc15';
+  ctx.font = `800 ${Math.round(13.5 * scale)}px sans-serif`;
+  ctx.fillText(formatVoltage(voltage), batX, baseY + 1 * scale);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = `600 ${Math.round(12.5 * scale)}px sans-serif`;
+  ctx.fillText('ΠΗΓΗ (Μπαταρία)', batX, baseY + batHalfH + 18 * scale);
+  ctx.restore();
+
+  // --- SWITCH ---
+  ctx.save();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath();
+  ctx.arc(swX1, baseY, 5 * scale, 0, Math.PI * 2);
+  ctx.arc(swX2, baseY, 5 * scale, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = isClosed ? '#22c55e' : '#ef4444';
+  ctx.lineWidth = 4 * scale;
+  ctx.beginPath();
+  ctx.moveTo(swX1, baseY);
+  if (isClosed) {
+    ctx.lineTo(swX2, baseY);
+  } else {
+    ctx.lineTo(swX2 - 8 * scale, baseY - 26 * scale);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = `600 ${Math.round(12.5 * scale)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('ΔΙΑΚΟΠΤΗΣ', (swX1 + swX2) / 2, baseY + batHalfH + 18 * scale);
+  ctx.restore();
+
+  // --- LIGHT BULB ---
+  const glassR = 20 * scale;
+  const glassCenterY = baseY - 26 * scale;
+  const baseW = 20 * scale;
+  const baseTopY = baseY - 10 * scale;
+  const baseH = 12 * scale;
+  const leftLeadX = bulbX - baseW / 2 - 4 * scale;
+  const rightLeadX = bulbX + baseW / 2 + 4 * scale;
+
+  ctx.save();
+  ctx.strokeStyle = wireColor;
+  ctx.lineWidth = wireWidth;
+  ctx.lineCap = 'round';
+
+  ctx.beginPath();
+  ctx.moveTo(swX2, baseY);
+  ctx.lineTo(leftLeadX, baseY);
+  ctx.lineTo(leftLeadX, baseTopY + baseH * 0.5);
+  ctx.lineTo(bulbX - baseW / 2, baseTopY + baseH * 0.5);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(bulbX + baseW / 2, baseTopY + baseH * 0.5);
+  ctx.lineTo(rightLeadX, baseTopY + baseH * 0.5);
+  ctx.lineTo(rightLeadX, baseY);
+  ctx.stroke();
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.arc(bulbX - baseW / 2, baseTopY + baseH * 0.5, 3 * scale, 0, Math.PI * 2);
+  ctx.arc(bulbX + baseW / 2, baseTopY + baseH * 0.5, 3 * scale, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (isClosed) {
+    const glowRadius = (28 + 58 * vRatio) * scale;
+    const coreAlpha = 0.45 + 0.55 * vRatio;
+    const midAlpha = 0.15 + 0.40 * vRatio;
+
+    const glow = ctx.createRadialGradient(bulbX, glassCenterY, 3 * scale, bulbX, glassCenterY, glowRadius);
+    glow.addColorStop(0, `rgba(254, 240, 138, ${coreAlpha})`);
+    glow.addColorStop(0.45, `rgba(250, 204, 21, ${midAlpha})`);
+    glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(bulbX, glassCenterY, glowRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = isClosed ? `rgba(254, 240, 138, ${0.35 + 0.65 * vRatio})` : 'rgba(148, 163, 184, 0.22)';
+  ctx.strokeStyle = isClosed ? '#facc15' : '#94a3b8';
+  ctx.lineWidth = 2 * scale;
+  ctx.beginPath();
+  ctx.arc(bulbX, glassCenterY, glassR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = isClosed ? '#ea580c' : '#64748b';
+  ctx.lineWidth = 2 * scale;
+  ctx.beginPath();
+  ctx.moveTo(bulbX - 5 * scale, baseTopY);
+  ctx.lineTo(bulbX - 6 * scale, glassCenterY);
+  ctx.lineTo(bulbX - 2 * scale, glassCenterY + 5 * scale);
+  ctx.lineTo(bulbX + 2 * scale, glassCenterY - 2 * scale);
+  ctx.lineTo(bulbX + 6 * scale, glassCenterY);
+  ctx.lineTo(bulbX + 5 * scale, baseTopY);
+  ctx.stroke();
+
+  ctx.fillStyle = '#475569';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5 * scale;
+  ctx.fillRect(bulbX - baseW / 2, baseTopY, baseW, baseH);
+  ctx.strokeRect(bulbX - baseW / 2, baseTopY, baseW, baseH);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(bulbX - 5 * scale, baseTopY + baseH, 10 * scale, 3 * scale);
+
+  ctx.fillStyle = isClosed ? '#fde047' : '#cbd5e1';
+  ctx.font = `600 ${Math.round(12.5 * scale)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(isClosed ? 'ΛΑΜΠΑ (Αναμμένη)' : 'ΛΑΜΠΑ (Σβηστή)', bulbX, baseY + batHalfH + 18 * scale);
+  ctx.restore();
+
+  return {
+    batLeftEdge: batX - batHalfW - capW,
+    batRightEdge: batX + batHalfW + capW,
+    bulbRightLead: rightLeadX
+  };
+}
+
+function drawNormalCircuit() {
+  const topY = height * 0.28;
+  const botY = height * 0.72;
+  const leftX = width * 0.20;
+  const rightX = width * 0.80;
+  const scale = 1.18;
+
+  const batX = width * 0.36;
+  const swX1 = width * 0.51;
+  const swX2 = width * 0.60;
+  const bulbX = width * 0.71;
+
+  const wireColor = isClosed ? '#38bdf8' : '#64748b';
+
+  const connectors = drawCircuitComponents(batX, swX1, swX2, bulbX, botY, scale);
+
+  ctx.save();
+  ctx.strokeStyle = wireColor;
+  ctx.lineWidth = 5 * scale;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  ctx.beginPath();
+  ctx.moveTo(leftX, topY);
+  ctx.lineTo(rightX, topY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(leftX, topY);
+  ctx.lineTo(leftX, botY);
+  ctx.lineTo(connectors.batLeftEdge, botY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(connectors.batRightEdge, botY);
+  ctx.lineTo(swX1, botY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(connectors.bulbRightLead, botY);
+  ctx.lineTo(rightX, botY);
+  ctx.lineTo(rightX, topY);
+  ctx.stroke();
+
+  const lensX = width * 0.50;
+  const lensY = topY;
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.roundRect(lensX - 95, lensY - 24, 190, 48, 12);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#facc15';
+  ctx.font = '600 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🔍 Τμήμα μεταλλικού καλωδίου (πατήστε «Μεγέθυνση Καλωδίου»)', lensX, lensY - 36);
+  ctx.restore();
+}
+
+function drawZoomedCircuitFooter() {
+  const cyBottom = height * 0.81;
+  const leftX = wire.x;
+  const rightX = wire.x + wire.w;
+  const midWireY = wire.y + wire.h / 2;
+  const scale = 1.05;
+
+  const batX = width * 0.36;
+  const swX1 = width * 0.51;
+  const swX2 = width * 0.60;
+  const bulbX = width * 0.71;
+
+  const wireColor = isClosed ? '#38bdf8' : '#64748b';
+
+  const connectors = drawCircuitComponents(batX, swX1, swX2, bulbX, cyBottom, scale);
+
+  ctx.save();
+  ctx.strokeStyle = wireColor;
+  ctx.lineWidth = 5 * scale;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  ctx.beginPath();
+  ctx.moveTo(leftX, midWireY);
+  ctx.lineTo(leftX - 55, midWireY);
+  ctx.lineTo(leftX - 55, cyBottom);
+  ctx.lineTo(connectors.batLeftEdge, cyBottom);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(connectors.batRightEdge, cyBottom);
+  ctx.lineTo(swX1, cyBottom);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(connectors.bulbRightLead, cyBottom);
+  ctx.lineTo(rightX + 55, cyBottom);
+  ctx.lineTo(rightX + 55, midWireY);
+  ctx.lineTo(rightX, midWireY);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWireInterior(time) {
+  const vRatio = voltage / 12.0;
+
+  ctx.save();
+
+  const grad = ctx.createLinearGradient(0, wire.y, 0, wire.y + wire.h);
+  grad.addColorStop(0, '#1e293b');
+  grad.addColorStop(0.5, '#334155');
+  grad.addColorStop(1, '#1e293b');
+
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = isClosed ? '#38bdf8' : '#64748b';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(wire.x, wire.y, wire.w, wire.h, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  if (isClosed) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('Προς πόλο (−)', wire.x + 62, wire.y - 10);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillText('Προς πόλο (+)', wire.x + wire.w - 62, wire.y - 10);
+
+    ctx.strokeStyle = `rgba(250, 204, 21, ${0.06 + 0.16 * vRatio})`;
+    ctx.lineWidth = 1.5;
+    for (let row = 1; row <= 3; row++) {
+      const ly = wire.y + (wire.h * row) / 4;
+      ctx.beginPath();
+      ctx.moveTo(wire.x + 20, ly);
+      ctx.lineTo(wire.x + wire.w - 20, ly);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('Μεγεθυμένο τμήμα μεταλλικού αγωγού (Καλώδιο)', wire.x + wire.w / 2, wire.y - 10);
+  }
+
+  if (chkTrace.checked && tracePoints.length > 1) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tracePoints[0].x, tracePoints[0].y);
+    for (let i = 1; i < tracePoints.length; i++) {
+      if (Math.abs(tracePoints[i].x - tracePoints[i - 1].x) < wire.w * 0.5) {
+        ctx.lineTo(tracePoints[i].x, tracePoints[i].y);
+      } else {
+        ctx.moveTo(tracePoints[i].x, tracePoints[i].y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let i = 0; i < ions.length; i++) {
+    const ion = ions[i];
+    const vibX = Math.sin(time * 0.012 + ion.phase) * 1.1;
+    const vibY = Math.cos(time * 0.015 + ion.phase) * 1.1;
+    const ix = ion.baseX + vibX;
+    const iy = ion.baseY + vibY;
+
+    const ionGrad = ctx.createRadialGradient(ix - 4, iy - 4, 2, ix, iy, ion.radius);
+    ionGrad.addColorStop(0, '#fca5a5');
+    ionGrad.addColorStop(0.5, '#ef4444');
+    ionGrad.addColorStop(1, '#991b1b');
+
+    ctx.fillStyle = ionGrad;
+    ctx.beginPath();
+    ctx.arc(ix, iy, ion.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.round(ion.radius * 1.2)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+', ix, iy + 0.5);
+  }
+
+  const forceArrowLen = 10 + 28 * vRatio;
+
+  for (let i = 0; i < electrons.length; i++) {
+    const e = electrons[i];
+
+    if (isClosed && chkForces.checked) {
+      drawArrow(e.x, e.y, e.x + forceArrowLen, e.y, '#facc15', 2);
+    }
+
+    const isHighlighted = e.tracked && chkTrace.checked;
+    ctx.fillStyle = isHighlighted ? '#38bdf8' : '#0284c7';
+    ctx.strokeStyle = isHighlighted ? '#ffffff' : '#bae6fd';
+    ctx.lineWidth = isHighlighted ? 2 : 1;
+
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, isHighlighted ? e.radius + 2 : e.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('−', e.x, e.y);
+  }
+
+  ctx.restore();
+}
+
+let lastTime = 0;
+function animate(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const rawDt = (timestamp - lastTime) / 16.67;
+  lastTime = timestamp;
+
+  ctx.clearRect(0, 0, width, height);
+
+  if (!isPaused) {
+    updatePhysics(Math.min(rawDt, 2.5) * speedFactor);
+  }
+
+  if (isZoomed) {
+    drawZoomedCircuitFooter();
+    drawWireInterior(timestamp);
+  } else {
+    drawNormalCircuit();
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// Event Listeners
+btnSwitch.addEventListener('click', () => {
+  isClosed = !isClosed;
+  if (isClosed) {
+    btnSwitch.textContent = '🟢 Διακόπτης: ΚΛΕΙΣΤΟΣ';
+    btnSwitch.className = 'btn-switch closed';
+  } else {
+    btnSwitch.textContent = '🔴 Διακόπτης: ΑΝΟΙΧΤΟΣ';
+    btnSwitch.className = 'btn-switch open';
+  }
+  updateStatusBadge();
+});
+
+btnZoom.addEventListener('click', () => {
+  isZoomed = !isZoomed;
+  if (isZoomed) {
+    btnZoom.textContent = '🔌 Προβολή Κυκλώματος';
+    btnZoom.classList.add('active');
+    legendBox.classList.remove('hidden');
+    microControls.classList.remove('disabled');
+  } else {
+    btnZoom.textContent = '🔍 Μεγέθυνση Καλωδίου';
+    btnZoom.classList.remove('active');
+    legendBox.classList.add('hidden');
+    microControls.classList.add('disabled');
+  }
+  updateStatusBadge();
+});
+
+voltageSlider.addEventListener('input', (e) => {
+  voltage = parseFloat(e.target.value);
+  updateVoltageUI();
+});
+
+btnVoltDown.addEventListener('click', () => {
+  voltage = Math.max(1.5, voltage - 1.5);
+  updateVoltageUI();
+});
+
+btnVoltUp.addEventListener('click', () => {
+  voltage = Math.min(12.0, voltage + 1.5);
+  updateVoltageUI();
+});
+
+btnPause.addEventListener('click', () => {
+  isPaused = !isPaused;
+  btnPause.textContent = isPaused ? '▶ Συνέχεια' : '⏸ Παύση';
+  btnPause.classList.toggle('active', isPaused);
+});
+
+btnStep.addEventListener('click', () => {
+  if (!isPaused) {
+    isPaused = true;
+    btnPause.textContent = '▶ Συνέχεια';
+    btnPause.classList.add('active');
+  }
+  updatePhysics(1.5 * speedFactor);
+});
+
+speedSlider.addEventListener('input', (e) => {
+  speedFactor = parseFloat(e.target.value);
+});
+
+countSlider.addEventListener('input', (e) => {
+  electronCount = parseInt(e.target.value, 10);
+  initElectrons();
+});
+
+chkTrace.addEventListener('change', () => {
+  tracePoints = [];
+});
+
+btnFullscreen.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  btnFullscreen.textContent = document.fullscreenElement ? '⛶ Έξοδος από Πλήρη Οθόνη' : '⛶ Πλήρης Οθόνη';
+  setTimeout(resizeCanvas, 100);
+});
+
+window.addEventListener('resize', resizeCanvas);
+
+// Initialize
+resizeCanvas();
+updateVoltageUI();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
